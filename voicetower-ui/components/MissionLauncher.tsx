@@ -49,11 +49,11 @@ export function MissionLauncher({
   useEffect(() => {
     if (!isModal || !onClose) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
+      if (e.key === "Escape" && !submitting) onClose();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [isModal, onClose]);
+  }, [isModal, onClose, submitting]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -91,8 +91,9 @@ export function MissionLauncher({
         <button
           type="button"
           onClick={onClose}
+          disabled={submitting}
           aria-label="Close new mission dialog"
-          className="absolute right-5 top-5 rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-white/[0.06] hover:text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
+          className="absolute right-5 top-5 rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-white/[0.06] hover:text-slate-100 disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
         >
           <X className="h-4 w-4" aria-hidden="true" />
         </button>
@@ -149,10 +150,10 @@ export function MissionLauncher({
             placeholder="Design a multi-tenant authentication service with threat model, rollout plan, and monitoring alerts…"
             aria-invalid={Boolean(fieldError)}
             aria-describedby={fieldError ? "mission-task-error" : undefined}
-            className={`mt-2 w-full rounded-xl border bg-[#080B12]/90 px-4 py-3 text-sm leading-relaxed text-slate-100 placeholder:text-slate-500 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400/35 ${
+            className={`mt-2 w-full rounded-xl border bg-[#080B12]/90 px-4 py-3 text-sm leading-relaxed text-slate-100 placeholder:text-slate-500 transition-colors focus-visible:outline-none focus-visible:ring-2 ${
               fieldError
-                ? "border-rose-400/60 focus-visible:border-rose-400"
-                : "border-white/[0.1] focus-visible:border-sky-400/70"
+                ? "border-rose-400/60 focus-visible:border-rose-400 focus-visible:ring-rose-400/35"
+                : "border-white/[0.1] focus-visible:border-sky-400/70 focus-visible:ring-sky-400/35"
             }`}
           />
           {fieldError ? (
@@ -198,11 +199,11 @@ export function MissionLauncher({
               {agentCount} {agentCount === 1 ? "agent" : "agents"} selected
             </span>
           </div>
-          <div className="mt-2.5 flex flex-wrap items-center gap-3">
+          <div className="mt-2.5 flex items-center gap-2.5 sm:gap-3">
             <div
               role="group"
               aria-label="Select agent count"
-              className="inline-flex items-center gap-1 rounded-xl border border-white/[0.08] bg-[#080B12]/80 p-1"
+              className="grid min-w-0 flex-1 grid-cols-8 gap-1 rounded-xl border border-white/[0.08] bg-[#080B12]/80 p-1 sm:inline-flex sm:flex-none sm:items-center"
             >
               {[1, 2, 3, 4, 5, 6, 7, 8].map((n) => {
                 const active = agentCount === n;
@@ -212,7 +213,7 @@ export function MissionLauncher({
                     type="button"
                     onClick={() => setAgentCount(n)}
                     aria-pressed={active}
-                    className={`h-8 w-9 rounded-lg border font-mono text-sm font-medium tabular-nums transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${
+                    className={`h-8 min-w-0 rounded-lg border font-mono text-sm font-medium tabular-nums transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 sm:w-9 ${
                       active
                         ? "border-sky-400/50 bg-sky-500/20 text-sky-200"
                         : "border-transparent text-slate-400 hover:bg-white/[0.05] hover:text-slate-200"
@@ -238,7 +239,7 @@ export function MissionLauncher({
                 }
               }}
               aria-label="Exact number of AI agents"
-              className="ml-auto h-9 w-16 rounded-lg border border-white/[0.08] bg-[#080B12] px-2.5 text-center font-mono text-sm text-slate-100 tabular-nums focus-visible:border-sky-400/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400/35"
+              className="ml-auto h-9 w-16 shrink-0 rounded-lg border border-white/[0.08] bg-[#080B12] px-2.5 text-center font-mono text-sm text-slate-100 tabular-nums focus-visible:border-sky-400/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400/35"
             />
           </div>
         </div>
@@ -302,7 +303,7 @@ export function MissionLauncher({
         aria-labelledby="launcher-heading"
         aria-describedby="launcher-description"
         onClick={(e) => {
-          if (e.target === e.currentTarget) onClose?.();
+          if (!submitting && e.target === e.currentTarget) onClose?.();
         }}
       >
         {formCard}

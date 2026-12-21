@@ -23,11 +23,11 @@ export function RedirectModal({
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
+      if (e.key === "Escape" && !saving) onClose();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [open, onClose]);
+  }, [open, onClose, saving]);
 
   if (!open || !agent) return null;
 
@@ -59,7 +59,7 @@ export function RedirectModal({
       aria-labelledby="redirect-modal-title"
       aria-describedby="redirect-modal-desc"
       onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
+        if (!saving && e.target === e.currentTarget) onClose();
       }}
     >
       <div className="vt-panel w-full max-w-lg rounded-2xl p-6">
@@ -76,8 +76,9 @@ export function RedirectModal({
           <button
             type="button"
             onClick={onClose}
+            disabled={saving}
             aria-label="Close redirect modal"
-            className="rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-white/[0.06] hover:text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
+            className="rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-white/[0.06] hover:text-slate-100 disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
@@ -105,10 +106,10 @@ export function RedirectModal({
               placeholder="Refocus on the authentication threat model and update MEMORY.md…"
               aria-invalid={Boolean(error)}
               aria-describedby={error ? "redirect-instruction-error" : "redirect-modal-desc"}
-              className={`mt-2 w-full rounded-xl border bg-[#080B12]/90 px-3.5 py-2.5 text-sm leading-relaxed text-slate-100 placeholder:text-slate-500 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400/35 ${
+              className={`mt-2 w-full rounded-xl border bg-[#080B12]/90 px-3.5 py-2.5 text-sm leading-relaxed text-slate-100 placeholder:text-slate-500 transition-colors focus-visible:outline-none focus-visible:ring-2 ${
                 error
-                  ? "border-rose-400/60 focus-visible:border-rose-400"
-                  : "border-white/[0.1] focus-visible:border-sky-400/70"
+                  ? "border-rose-400/60 focus-visible:border-rose-400 focus-visible:ring-rose-400/35"
+                  : "border-white/[0.1] focus-visible:border-sky-400/70 focus-visible:ring-sky-400/35"
               }`}
             />
             {error ? (
@@ -137,7 +138,8 @@ export function RedirectModal({
             <button
               type="button"
               onClick={onClose}
-              className="rounded-lg border border-white/[0.1] px-3.5 py-2 text-xs font-medium text-slate-300 transition-colors hover:bg-white/[0.06] hover:text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
+              disabled={saving}
+              className="rounded-lg border border-white/[0.1] px-3.5 py-2 text-xs font-medium text-slate-300 transition-colors hover:bg-white/[0.06] hover:text-slate-100 disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
             >
               Cancel
             </button>
