@@ -11,7 +11,7 @@ import {
   ShieldAlert,
   X,
 } from "lucide-react";
-import type { AgentDetail } from "@/lib/types";
+import type { AgentDetail, AgentSummary } from "@/lib/types";
 import {
   formatBytes,
   formatEventTime,
@@ -37,6 +37,7 @@ const TABS: Array<{
 
 export function AgentInspector({
   detail,
+  summary = null,
   loading,
   activeTab,
   disableEscape = false,
@@ -45,6 +46,7 @@ export function AgentInspector({
   onSendDirective,
 }: {
   detail: AgentDetail | null;
+  summary?: AgentSummary | null;
   loading: boolean;
   activeTab: InspectorTab;
   disableEscape?: boolean;
@@ -71,23 +73,25 @@ export function AgentInspector({
     return () => window.removeEventListener("keydown", onKey);
   }, [disableEscape, onClose]);
 
+  const agent = summary ?? detail ?? null;
+
   const effectiveArtifactName =
     detail?.artifacts.some((a) => a.name === selectedArtifact)
       ? selectedArtifact
       : (detail?.artifacts[0]?.name ?? null);
 
   const visibleDirectiveError =
-    directiveError && detail && directiveError.agentId === detail.id
+    directiveError && agent && directiveError.agentId === agent.id
       ? directiveError.message
       : null;
 
   const handleDirective = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!detail || sending) return;
+    if (!agent || sending) return;
     const cleaned = directive.trim();
     if (!cleaned) {
       setDirectiveError({
-        agentId: detail.id,
+        agentId: agent.id,
         message: "Enter a directive to redirect this agent.",
       });
       directiveInputRef.current?.focus();
@@ -96,11 +100,11 @@ export function AgentInspector({
     setDirectiveError(null);
     setSending(true);
     try {
-      await onSendDirective(detail.id, cleaned);
+      await onSendDirective(agent.id, cleaned);
       setDirective("");
     } catch (err) {
       setDirectiveError({
-        agentId: detail.id,
+        agentId: agent.id,
         message:
           err instanceof Error && err.message
             ? err.message
@@ -137,32 +141,39 @@ export function AgentInspector({
     tabRefs.current[nextIndex]?.focus();
   };
 
-  const tone = getScoreTone(detail?.latest_score ?? null);
+  const tone = getScoreTone(agent?.latest_score ?? null);
   const currentArtifact = detail?.artifacts.find(
     (a) => a.name === effectiveArtifactName
   );
 
   return (
     <aside
-      aria-label="Agent inspector"
-      className="vt-panel flex h-full max-h-[calc(100vh-5.5rem)] flex-col overflow-hidden rounded-2xl overscroll-contain"
+      aria-label={agent ? `${agent.name} inspector` : "Agent inspector"}
+      className={`vt-panel flex h-full max-h-[calc(100vh-5.5rem)] flex-col overflow-hidden rounded-2xl overscroll-contain transition-[border-color,box-shadow] xl:h-[calc(100vh-6.5rem)] xl:max-h-[calc(100vh-6.5rem)] ${
+        agent ? "border-sky-400/45 bg-[#0D1320]/95 ring-1 ring-sky-400/20" : ""
+      }`}
     >
       <div className="sticky top-0 z-10 flex shrink-0 items-start justify-between gap-3 border-b border-white/[0.07] bg-[#0b0f17]/90 px-4 py-3.5 backdrop-blur-md">
         <div className="min-w-0">
           <div className="flex items-center gap-2">
+            {agent ? (
+              <span className="shrink-0 rounded-md border border-sky-400/30 bg-sky-500/15 px-1.5 py-0.5 font-mono text-[10px] font-medium text-sky-200 tabular-nums">
+                #{agent.index_num}
+              </span>
+            ) : null}
             <h2 className="truncate font-display text-sm font-semibold tracking-[-0.02em] text-slate-50">
-              {detail ? detail.name : loading ? "Loading…" : "Agent Inspector"}
+              {agent ? agent.name : loading ? "Loading…" : "Agent Inspector"}
             </h2>
-            {detail ? (
+            {agent ? (
               <span
                 className={`shrink-0 rounded-md border px-2 py-0.5 font-mono text-xs font-semibold tabular-nums ${tone.bg} ${tone.border} ${tone.text}`}
               >
-                {formatScore(detail.latest_score)}
+                {formatScore(agent.latest_score)}
               </span>
             ) : null}
           </div>
-          {detail ? (
-            <p className="mt-0.5 truncate text-xs text-slate-400">{detail.role}</p>
+          {agent ? (
+            <p className="mt-0.5 truncate text-xs text-slate-400">{agent.role}</p>
           ) : null}
         </div>
         <button
@@ -175,17 +186,17 @@ export function AgentInspector({
         </button>
       </div>
 
-      {detail ? (
+      {agent ? (
         <>
           <div className="shrink-0 border-b border-white/[0.06] bg-[#080B12]/60 px-4 py-3">
             <p className="text-[10px] font-medium uppercase tracking-wider text-slate-500">
               Assigned Subtask
             </p>
-            <p className="mt-1 text-xs leading-relaxed text-slate-300">{detail.subtask}</p>
+            <p className="mt-1 text-xs leading-relaxed text-slate-300">{agent.subtask}</p>
             <form onSubmit={handleDirective} className="mt-3">
               <div className="flex items-center gap-2">
                 <label htmlFor="inspector-directive" className="sr-only">
-                  Send directive to {detail.name}
+                  Send directive to {agent.name}
                 </label>
                 <input
                   ref={directiveInputRef}
@@ -198,7 +209,7 @@ export function AgentInspector({
                     setDirective(e.target.value);
                     if (directiveError) setDirectiveError(null);
                   }}
-                  placeholder={`Redirect ${detail.name}…`}
+                  placeholder={`Redirect ${agent.name}…`}
                   aria-invalid={visibleDirectiveError ? true : undefined}
                   aria-describedby={
                     visibleDirectiveError ? "inspector-directive-error" : undefined
@@ -275,7 +286,23 @@ export function AgentInspector({
             tabIndex={0}
             className="flex-1 overflow-y-auto p-4 vt-scroll focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-sky-400/60"
           >
-            {activeTab === "activity" ? (
+            {!detail ? (
+              <div className="flex items-center justify-center gap-2 p-8 text-center text-xs text-slate-500">
+                {loading ? (
+                  <>
+                    <Loader2
+                      className="h-3.5 w-3.5 animate-spin motion-reduce:animate-none"
+                      aria-hidden="true"
+                    />
+                    Loading agent workspace…
+                  </>
+                ) : (
+                  "Unable to load workspace details for this agent."
+                )}
+              </div>
+            ) : null}
+
+            {detail && activeTab === "activity" ? (
               detail.events.length === 0 ? (
                 <p className="text-xs text-slate-500">No events logged yet.</p>
               ) : (
@@ -302,7 +329,7 @@ export function AgentInspector({
               )
             ) : null}
 
-            {activeTab === "memory" ? (
+            {detail && activeTab === "memory" ? (
               <pre className="whitespace-pre-wrap break-words rounded-xl border border-white/[0.07] bg-[#080B12] p-3.5 font-mono text-xs leading-relaxed text-slate-200">
                 {detail.memory_md || (
                   <>
@@ -312,7 +339,7 @@ export function AgentInspector({
               </pre>
             ) : null}
 
-            {activeTab === "changelog" ? (
+            {detail && activeTab === "changelog" ? (
               <pre className="whitespace-pre-wrap break-words rounded-xl border border-white/[0.07] bg-[#080B12] p-3.5 font-mono text-xs leading-relaxed text-slate-200">
                 {detail.changelog_md || (
                   <>
@@ -322,7 +349,7 @@ export function AgentInspector({
               </pre>
             ) : null}
 
-            {activeTab === "artifacts" ? (
+            {detail && activeTab === "artifacts" ? (
               detail.artifacts.length === 0 ? (
                 <p className="rounded-xl border border-dashed border-white/[0.1] p-6 text-center text-xs text-slate-500">
                   No artifacts generated yet. Artifacts appear here as {detail.name} works.
@@ -365,7 +392,7 @@ export function AgentInspector({
               )
             ) : null}
 
-            {activeTab === "audits" ? (
+            {detail && activeTab === "audits" ? (
               detail.audit_history.length === 0 ? (
                 <p className="rounded-xl border border-dashed border-white/[0.1] p-6 text-center text-xs text-slate-500">
                   No <span translate="no">Nemotron 3.5 Decision 8B</span> audits recorded
