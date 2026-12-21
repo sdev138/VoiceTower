@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { AlertTriangle, Send, X } from "lucide-react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { AlertTriangle, Loader2, Send, X } from "lucide-react";
 import type { AgentSummary } from "@/lib/types";
 
 export function RedirectModal({
@@ -18,6 +18,7 @@ export function RedirectModal({
   const [instruction, setInstruction] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => {
     if (!open) return;
@@ -35,6 +36,7 @@ export function RedirectModal({
     const trimmed = instruction.trim();
     if (trimmed.length < 3) {
       setError("Enter a clear directive (at least 3 characters).");
+      textareaRef.current?.focus();
       return;
     }
     setSaving(true);
@@ -51,27 +53,31 @@ export function RedirectModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm overscroll-contain"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-md overscroll-contain"
       role="dialog"
       aria-modal="true"
       aria-labelledby="redirect-modal-title"
+      aria-describedby="redirect-modal-desc"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
     >
-      <div className="w-full max-w-lg rounded-2xl border border-zinc-800 bg-zinc-900 p-6 shadow-2xl">
+      <div className="vt-panel w-full max-w-lg rounded-2xl p-6">
         <div className="flex items-start justify-between gap-4">
           <div className="min-w-0">
             <h2
               id="redirect-modal-title"
-              className="text-base font-semibold text-zinc-100"
+              className="font-display text-base font-semibold tracking-[-0.02em] text-slate-50"
             >
               Redirect {agent.name}
             </h2>
-            <p className="mt-1 truncate text-xs text-zinc-400">{agent.role}</p>
+            <p className="mt-1 truncate text-xs text-slate-400">{agent.role}</p>
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close redirect modal"
-            className="rounded-lg p-1.5 text-zinc-400 transition-colors hover:bg-zinc-800 hover:text-zinc-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
+            className="rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-white/[0.06] hover:text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
@@ -81,44 +87,73 @@ export function RedirectModal({
           <div>
             <label
               htmlFor="redirect-instruction"
-              className="block text-xs font-medium text-zinc-300"
+              className="block text-xs font-medium uppercase tracking-wider text-slate-300"
             >
               New Directive
             </label>
             <textarea
+              ref={textareaRef}
               id="redirect-instruction"
               name="directive"
               rows={4}
+              autoComplete="off"
               value={instruction}
-              onChange={(e) => setInstruction(e.target.value)}
+              onChange={(e) => {
+                setInstruction(e.target.value);
+                if (error) setError(null);
+              }}
               placeholder="Refocus on the authentication threat model and update MEMORY.md…"
-              className="mt-2 w-full rounded-xl border border-zinc-700 bg-zinc-950 px-3.5 py-2.5 text-sm text-zinc-100 placeholder:text-zinc-500 focus-visible:border-sky-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500/40"
+              aria-invalid={Boolean(error)}
+              aria-describedby={error ? "redirect-instruction-error" : "redirect-modal-desc"}
+              className={`mt-2 w-full rounded-xl border bg-[#080B12]/90 px-3.5 py-2.5 text-sm leading-relaxed text-slate-100 placeholder:text-slate-500 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400/35 ${
+                error
+                  ? "border-rose-400/60 focus-visible:border-rose-400"
+                  : "border-white/[0.1] focus-visible:border-sky-400/70"
+              }`}
             />
             {error ? (
-              <p className="mt-1.5 text-xs text-rose-400" role="alert">
+              <p
+                id="redirect-instruction-error"
+                role="alert"
+                className="mt-1.5 text-xs text-rose-300"
+              >
                 {error}
               </p>
-            ) : (
-              <p className="mt-1.5 text-xs text-zinc-500">
-                Clears any drift flag and immediately logs to MEMORY.md and CHANGELOG.md.
-              </p>
-            )}
+            ) : null}
+            <p id="redirect-modal-desc" className="mt-1.5 text-xs text-slate-500">
+              Clears any drift flag and immediately logs to{" "}
+              <span translate="no" className="font-mono text-slate-400">
+                MEMORY.md
+              </span>{" "}
+              and{" "}
+              <span translate="no" className="font-mono text-slate-400">
+                CHANGELOG.md
+              </span>
+              .
+            </p>
           </div>
 
           <div className="flex items-center justify-end gap-2.5">
             <button
               type="button"
               onClick={onClose}
-              className="rounded-lg border border-zinc-700 px-3.5 py-2 text-xs font-medium text-zinc-300 transition-colors hover:bg-zinc-800 hover:text-zinc-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
+              className="rounded-lg border border-white/[0.1] px-3.5 py-2 text-xs font-medium text-slate-300 transition-colors hover:bg-white/[0.06] hover:text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={saving}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-sky-500 px-4 py-2 text-xs font-semibold text-zinc-950 transition-colors hover:bg-sky-400 disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-300"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-sky-500 px-4 py-2 text-xs font-semibold text-slate-950 transition-colors hover:bg-sky-400 disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-300"
             >
-              <Send className="h-3.5 w-3.5" aria-hidden="true" />
+              {saving ? (
+                <Loader2
+                  className="h-3.5 w-3.5 animate-spin motion-reduce:animate-none"
+                  aria-hidden="true"
+                />
+              ) : (
+                <Send className="h-3.5 w-3.5" aria-hidden="true" />
+              )}
               {saving ? "Sending…" : "Send Directive"}
             </button>
           </div>
@@ -138,7 +173,7 @@ export function ConfirmDialog({
 }: {
   open: boolean;
   title: string;
-  description: string;
+  description: ReactNode;
   confirmLabel: string;
   onConfirm: () => Promise<void> | void;
   onClose: () => void;
@@ -148,11 +183,11 @@ export function ConfirmDialog({
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
+      if (e.key === "Escape" && !busy) onClose();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [open, onClose]);
+  }, [open, onClose, busy]);
 
   if (!open) return null;
 
@@ -168,24 +203,31 @@ export function ConfirmDialog({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm overscroll-contain"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-md overscroll-contain"
       role="alertdialog"
       aria-modal="true"
       aria-labelledby="confirm-dialog-title"
+      aria-describedby="confirm-dialog-desc"
+      onClick={(e) => {
+        if (e.target === e.currentTarget && !busy) onClose();
+      }}
     >
-      <div className="w-full max-w-md rounded-2xl border border-zinc-800 bg-zinc-900 p-6 shadow-2xl">
+      <div className="vt-panel w-full max-w-md rounded-2xl p-6">
         <div className="flex items-start gap-3">
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-rose-500/15 text-rose-400">
-            <AlertTriangle className="h-4.5 w-4.5" aria-hidden="true" />
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-rose-400/25 bg-rose-500/15 text-rose-300">
+            <AlertTriangle className="h-4 w-4" aria-hidden="true" />
           </div>
           <div className="min-w-0">
             <h2
               id="confirm-dialog-title"
-              className="text-base font-semibold text-zinc-100"
+              className="font-display text-base font-semibold tracking-[-0.02em] text-slate-50"
             >
               {title}
             </h2>
-            <p className="mt-1.5 text-sm leading-relaxed text-zinc-400">
+            <p
+              id="confirm-dialog-desc"
+              className="mt-1.5 text-sm leading-relaxed text-slate-400"
+            >
               {description}
             </p>
           </div>
@@ -194,7 +236,8 @@ export function ConfirmDialog({
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg border border-zinc-700 px-3.5 py-2 text-xs font-medium text-zinc-300 transition-colors hover:bg-zinc-800 hover:text-zinc-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
+            disabled={busy}
+            className="rounded-lg border border-white/[0.1] px-3.5 py-2 text-xs font-medium text-slate-300 transition-colors hover:bg-white/[0.06] hover:text-slate-100 disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
           >
             Cancel
           </button>
@@ -202,8 +245,14 @@ export function ConfirmDialog({
             type="button"
             disabled={busy}
             onClick={handleConfirm}
-            className="rounded-lg bg-rose-500 px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-rose-400 disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-300"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-rose-500 px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-rose-400 disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-300"
           >
+            {busy ? (
+              <Loader2
+                className="h-3.5 w-3.5 animate-spin motion-reduce:animate-none"
+                aria-hidden="true"
+              />
+            ) : null}
             {busy ? "Processing…" : confirmLabel}
           </button>
         </div>
