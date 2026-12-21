@@ -3,13 +3,19 @@ import { MissionControl } from "@/components/MissionControl";
 
 function LoadingFallback() {
   return (
-    <div className="min-h-screen bg-zinc-950 vt-grid-bg flex items-center justify-center px-6">
-      <div className="flex items-center gap-3 rounded-xl border border-zinc-800 bg-zinc-900/80 px-5 py-3 text-sm text-zinc-300">
+    <div className="vt-canvas flex min-h-screen items-center justify-center px-6">
+      <div
+        role="status"
+        aria-live="polite"
+        className="vt-panel flex items-center gap-3 rounded-2xl px-5 py-3.5 text-sm text-slate-300"
+      >
         <span
           className="h-2 w-2 rounded-full bg-sky-400"
           aria-hidden="true"
         />
-        Loading VoiceTower Mission Control…
+        <span>
+          Loading <span translate="no">VoiceTower</span> Mission Control…
+        </span>
       </div>
     </div>
   );
