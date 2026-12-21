@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { AlertCircle, Terminal, X } from "lucide-react";
 import {
   controlAgent,
@@ -46,7 +46,6 @@ function eventTypePillClasses(eventType: string): string {
 }
 
 export function MissionControl() {
-  const router = useRouter();
   const searchParams = useSearchParams();
 
   const [health, setHealth] = useState<HealthStatus | null>(null);
@@ -63,19 +62,24 @@ export function MissionControl() {
   const [priorityHighlight, setPriorityHighlight] = useState(false);
   const [dismissedKeyWarning, setDismissedKeyWarning] = useState(false);
 
-  const selectedAgentId = searchParams.get("agent");
+  const rawSelectedAgentId = searchParams.get("agent");
+  const selectedAgentSummary =
+    mission && rawSelectedAgentId
+      ? (mission.agents.find((a) => a.id === rawSelectedAgentId) ?? null)
+      : null;
+  const selectedAgentId = selectedAgentSummary?.id ?? null;
   const rawTab = searchParams.get("tab") as InspectorTab | null;
   const activeTab: InspectorTab =
     rawTab && ["activity", "memory", "changelog", "artifacts", "audits"].includes(rawTab)
       ? rawTab
       : "activity";
 
-  const [agentDetail, setAgentDetail] = useState<AgentDetail | null>(null);
-  const [detailLoading, setDetailLoading] = useState(false);
+  const [agentDetailsById, setAgentDetailsById] = useState<Record<string, AgentDetail>>({});
+  const [detailLoadingId, setDetailLoadingId] = useState<string | null>(null);
 
   const setUrlSelection = useCallback(
     (agentId: string | null, tab: InspectorTab = activeTab) => {
-      const next = new URLSearchParams(searchParams.toString());
+      const next = new URLSearchParams(window.location.search);
       if (agentId) {
         next.set("agent", agentId);
         next.set("tab", tab);
@@ -84,9 +88,10 @@ export function MissionControl() {
         next.delete("tab");
       }
       const qs = next.toString();
-      router.replace(qs ? `?${qs}` : "/", { scroll: false });
+      const pathname = window.location.pathname || "/";
+      window.history.replaceState(null, "", qs ? `${pathname}?${qs}` : pathname);
     },
-    [activeTab, router, searchParams]
+    [activeTab]
   );
 
   const refreshMission = useCallback(async (missionId: string) => {
@@ -100,14 +105,14 @@ export function MissionControl() {
 
   const refreshAgentDetail = useCallback(
     async (missionId: string, agentId: string, silent = false) => {
-      if (!silent) setDetailLoading(true);
+      if (!silent) setDetailLoadingId(agentId);
       try {
         const detail = await getAgentDetail(missionId, agentId);
-        setAgentDetail(detail);
+        setAgentDetailsById((prev) => ({ ...prev, [detail.id]: detail }));
       } catch {
-        if (!silent) setAgentDetail(null);
+        // keep any previously cached detail for this agent
       } finally {
-        if (!silent) setDetailLoading(false);
+        if (!silent) setDetailLoadingId((cur) => (cur === agentId ? null : cur));
       }
     },
     []
@@ -125,6 +130,19 @@ export function MissionControl() {
         if (!active) return;
         setHealth(h);
         setMission(m);
+        if (m && m.agents.length > 0) {
+          const params = new URLSearchParams(window.location.search);
+          const current = params.get("agent");
+          if (!current || !m.agents.some((a) => a.id === current)) {
+            params.set("agent", m.agents[0].id);
+            if (!params.get("tab")) params.set("tab", "activity");
+            window.history.replaceState(
+              null,
+              "",
+              `${window.location.pathname || "/"}?${params.toString()}`
+            );
+          }
+        }
       } finally {
         if (active) setLoading(false);
       }
@@ -141,14 +159,18 @@ export function MissionControl() {
     if (!missionId || !selectedAgentId) return;
     let cancelled = false;
     (async () => {
-      setDetailLoading(true);
+      setDetailLoadingId(selectedAgentId);
       try {
         const detail = await getAgentDetail(missionId, selectedAgentId);
-        if (!cancelled) setAgentDetail(detail);
+        if (!cancelled) {
+          setAgentDetailsById((prev) => ({ ...prev, [detail.id]: detail }));
+        }
       } catch {
-        if (!cancelled) setAgentDetail(null);
+        // keep any previously cached detail for this agent
       } finally {
-        if (!cancelled) setDetailLoading(false);
+        if (!cancelled) {
+          setDetailLoadingId((cur) => (cur === selectedAgentId ? null : cur));
+        }
       }
     })();
     return () => {
@@ -176,7 +198,13 @@ export function MissionControl() {
       : null;
 
   const visibleAgentDetail =
-    selectedAgentId && agentDetail?.id === selectedAgentId ? agentDetail : null;
+    selectedAgentId &&
+    agentDetailsById[selectedAgentId]?.mission_id === mission?.id
+      ? agentDetailsById[selectedAgentId]
+      : null;
+  const detailLoading = Boolean(
+    selectedAgentId && detailLoadingId === selectedAgentId && !visibleAgentDetail
+  );
 
   // Live SSE subscription
   const selectedRef = useRef<string | null>(selectedAgentId);
@@ -260,6 +288,7 @@ export function MissionControl() {
   const handleLaunch = async (task: string, agentCount: number) => {
     setErrorBanner(null);
     const created = await createMission({ task, agent_count: agentCount });
+    setAgentDetailsById({});
     setMission(created);
     setUrlSelection(created.agents[0]?.id ?? null, "activity");
   };
@@ -301,6 +330,9 @@ export function MissionControl() {
     const action = agent.status === "paused" ? "resume" : "pause";
     await controlAgent(mission.id, agent.id, action);
     await refreshMission(mission.id);
+    if (selectedAgentId === agent.id) {
+      await refreshAgentDetail(mission.id, agent.id, true);
+    }
   };
 
   const handleSimulateDrift = async (agent: AgentSummary) => {
@@ -507,9 +539,11 @@ export function MissionControl() {
 
           {/* Optional Inspector Drawer Column */}
           {selectedAgentId ? (
-            <div className="xl:col-span-4">
+            <div className="xl:col-span-4 xl:sticky xl:top-[5.5rem] xl:self-start">
               <AgentInspector
+                key={selectedAgentId}
                 detail={visibleAgentDetail}
+                summary={selectedAgentSummary}
                 loading={detailLoading}
                 activeTab={activeTab}
                 disableEscape={showNewModal || Boolean(redirectTarget) || confirmStop}
