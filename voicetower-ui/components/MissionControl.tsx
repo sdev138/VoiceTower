@@ -343,7 +343,11 @@ export function MissionControl() {
   if (loading) {
     return (
       <div className="vt-canvas flex min-h-screen items-center justify-center px-6">
-        <div className="vt-panel rounded-xl px-5 py-3 text-sm text-slate-300">
+        <div
+          role="status"
+          aria-live="polite"
+          className="vt-panel rounded-xl px-5 py-3 text-sm text-slate-300"
+        >
           Connecting to <span translate="no">VoiceTower</span> backend…
         </div>
       </div>
@@ -426,7 +430,7 @@ export function MissionControl() {
           {/* Left/Center: Agent Fleet Grid + Mission Feed */}
           <div className={`space-y-4 ${selectedAgentId ? "xl:col-span-5" : "xl:col-span-8"}`}>
             <section aria-labelledby="fleet-heading">
-              <div className="mb-3 flex items-center justify-between">
+              <div className="mb-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
                 <h2
                   id="fleet-heading"
                   className="vt-scroll-target font-display text-sm font-semibold tracking-[-0.02em] text-slate-100"

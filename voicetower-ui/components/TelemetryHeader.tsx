@@ -45,7 +45,7 @@ export function TelemetryHeader({
     : 0;
 
   return (
-    <header className="vt-panel-glass sticky top-0 z-30 border-b border-white/[0.06] pt-[max(0.75rem,env(safe-area-inset-top))] pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))]">
+    <header className="vt-panel-glass sticky top-0 z-30 pt-[max(0.75rem,env(safe-area-inset-top))] pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] sm:pl-[max(1.5rem,env(safe-area-inset-left))] sm:pr-[max(1.5rem,env(safe-area-inset-right))]">
       <div className="mx-auto flex max-w-[1600px] flex-wrap items-center gap-4 pb-3 sm:gap-5">
         <div className="flex min-w-0 flex-1 items-center gap-3">
           <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-sky-400/25 bg-gradient-to-br from-sky-500/20 to-cyan-400/5 text-sky-300 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]">
@@ -82,7 +82,7 @@ export function TelemetryHeader({
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
-          <div className="flex items-center gap-3 rounded-xl border border-white/[0.08] bg-[#080B12]/90 px-3 py-1.5">
+          <div className="flex max-w-full flex-wrap items-center gap-3 rounded-xl border border-white/[0.08] bg-[#080B12]/90 px-3 py-1.5">
             <div className="flex items-center gap-3">
               <div>
                 <p className="text-[10px] font-medium uppercase tracking-wider text-slate-500">
@@ -109,9 +109,9 @@ export function TelemetryHeader({
               </div>
             </div>
 
-            <div className="h-9 w-px bg-white/[0.08]" aria-hidden="true" />
+            <div className="hidden h-9 w-px bg-white/[0.08] sm:block" aria-hidden="true" />
 
-            <div className="min-w-[144px]">
+            <div className="min-w-0 flex-1 sm:min-w-[144px]">
               <div className="flex items-center justify-between gap-3">
                 <span className="text-[10px] font-medium uppercase tracking-wider text-slate-500">
                   Next Agent Inspection
@@ -122,14 +122,14 @@ export function TelemetryHeader({
               </div>
               <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-slate-800/90">
                 <div
-                  className="h-full w-full origin-left rounded-full bg-gradient-to-r from-sky-500 to-cyan-300 transition-transform duration-700 ease-linear"
+                  className="h-full w-full origin-left rounded-full bg-gradient-to-r from-sky-500 to-cyan-300 transition-transform duration-700 ease-linear motion-reduce:transition-none"
                   style={{ transform: `scaleX(${progressRatio})` }}
                 />
               </div>
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={onAuditNow}

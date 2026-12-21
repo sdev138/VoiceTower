@@ -57,27 +57,34 @@ a,
   scroll-margin-top: 5.5rem;
 }
 
-.vt-canvas {
-  background-color: var(--vt-bg);
-  background-image:
-    radial-gradient(ellipse 70% 42% at 50% -8%, rgba(56, 189, 248, 0.075), transparent 65%),
-    radial-gradient(rgba(148, 163, 184, 0.09) 1px, transparent 1px);
-  background-size: 100% 100%, 28px 28px;
+@layer components {
+  .vt-canvas {
+    background-color: var(--vt-bg);
+    background-image:
+      radial-gradient(ellipse 70% 42% at 50% -8%, rgba(56, 189, 248, 0.075), transparent 65%),
+      radial-gradient(rgba(148, 163, 184, 0.09) 1px, transparent 1px);
+    background-size: 100% 100%, 28px 28px;
+  }
+
+  .vt-panel {
+    background-color: rgba(11, 15, 23, 0.88);
+    border: 1px solid rgba(148, 163, 184, 0.12);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.055),
+      0 10px 28px -18px rgba(0, 0, 0, 0.72);
+  }
+
+  .vt-panel-glass {
+    background-color: rgba(8, 11, 18, 0.82);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    box-shadow: inset 0 -1px 0 rgba(148, 163, 184, 0.12);
+  }
 }
 
-.vt-panel {
-  background-color: rgba(11, 15, 23, 0.88);
-  border: 1px solid rgba(148, 163, 184, 0.12);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.055),
-    0 10px 28px -18px rgba(0, 0, 0, 0.72);
-}
-
-.vt-panel-glass {
-  background-color: rgba(8, 11, 18, 0.82);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
-  box-shadow: inset 0 -1px 0 rgba(148, 163, 184, 0.12);
+.vt-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(100, 116, 139, 0.45) transparent;
 }
 
 .vt-scroll::-webkit-scrollbar {

@@ -89,10 +89,10 @@ export function AgentCard({
     <article
       className={`vt-panel group relative flex flex-col overflow-hidden rounded-2xl p-4 transition-[border-color,background-color] ${
         selected
-          ? "border-sky-400/55! bg-[#0F1521]! ring-1! ring-sky-400/25"
+          ? "border-sky-400/55 bg-[#0F1521] ring-1 ring-sky-400/25"
           : isDrifting
-            ? "border-rose-400/40! bg-[#140B11]/90! hover:border-rose-400/60!"
-            : "hover:border-white/[0.14]!"
+            ? "border-rose-400/40 bg-[#140B11]/90 hover:border-rose-400/60"
+            : "hover:border-white/[0.14]"
       }`}
     >
       <span
@@ -142,7 +142,7 @@ export function AgentCard({
 
       <div className="mt-3.5 min-w-0 flex-1 space-y-2.5">
         <div>
-          <span className="text-[10px] font-medium uppercase tracking-wider text-slate-500">
+          <span className="text-[10px] font-medium uppercase tracking-wider text-slate-500 tabular-nums">
             Current Action · Step {formatCount(agent.step_count)}
           </span>
           <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-slate-200">
@@ -154,7 +154,7 @@ export function AgentCard({
           <div className="flex min-w-0 items-baseline gap-2 border-l border-white/[0.08] pl-2.5">
             <span
               translate="no"
-              className="shrink-0 font-mono text-[10px] uppercase tracking-wide text-slate-500"
+              className="shrink-0 font-mono text-[10px] tracking-wide text-slate-500"
             >
               CHANGELOG.md
             </span>

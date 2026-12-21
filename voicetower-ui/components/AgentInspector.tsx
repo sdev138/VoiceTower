@@ -54,7 +54,10 @@ export function AgentInspector({
 }) {
   const [directive, setDirective] = useState("");
   const [sending, setSending] = useState(false);
-  const [directiveError, setDirectiveError] = useState<string | null>(null);
+  const [directiveError, setDirectiveError] = useState<{
+    agentId: string;
+    message: string;
+  } | null>(null);
   const [selectedArtifact, setSelectedArtifact] = useState<string | null>(null);
   const directiveInputRef = useRef<HTMLInputElement>(null);
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
@@ -73,12 +76,20 @@ export function AgentInspector({
       ? selectedArtifact
       : (detail?.artifacts[0]?.name ?? null);
 
+  const visibleDirectiveError =
+    directiveError && detail && directiveError.agentId === detail.id
+      ? directiveError.message
+      : null;
+
   const handleDirective = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!detail || sending) return;
     const cleaned = directive.trim();
     if (!cleaned) {
-      setDirectiveError("Enter a directive to redirect this agent.");
+      setDirectiveError({
+        agentId: detail.id,
+        message: "Enter a directive to redirect this agent.",
+      });
       directiveInputRef.current?.focus();
       return;
     }
@@ -88,11 +99,13 @@ export function AgentInspector({
       await onSendDirective(detail.id, cleaned);
       setDirective("");
     } catch (err) {
-      setDirectiveError(
-        err instanceof Error && err.message
-          ? err.message
-          : "Unable to send directive. Try again."
-      );
+      setDirectiveError({
+        agentId: detail.id,
+        message:
+          err instanceof Error && err.message
+            ? err.message
+            : "Unable to send directive. Try again.",
+      });
     } finally {
       setSending(false);
     }
@@ -186,9 +199,9 @@ export function AgentInspector({
                     if (directiveError) setDirectiveError(null);
                   }}
                   placeholder={`Redirect ${detail.name}…`}
-                  aria-invalid={directiveError ? true : undefined}
+                  aria-invalid={visibleDirectiveError ? true : undefined}
                   aria-describedby={
-                    directiveError ? "inspector-directive-error" : undefined
+                    visibleDirectiveError ? "inspector-directive-error" : undefined
                   }
                   className="min-w-0 flex-1 rounded-lg border border-white/[0.08] bg-[#080B12] px-3 py-1.5 text-xs text-slate-100 placeholder:text-slate-500 focus-visible:border-sky-400/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400/35"
                 />
@@ -208,13 +221,13 @@ export function AgentInspector({
                   {sending ? "Sending…" : "Send"}
                 </button>
               </div>
-              {directiveError ? (
+              {visibleDirectiveError ? (
                 <p
                   id="inspector-directive-error"
                   role="alert"
                   className="mt-1.5 text-[11px] text-rose-300"
                 >
-                  {directiveError}
+                  {visibleDirectiveError}
                 </p>
               ) : null}
             </form>
@@ -355,7 +368,8 @@ export function AgentInspector({
             {activeTab === "audits" ? (
               detail.audit_history.length === 0 ? (
                 <p className="rounded-xl border border-dashed border-white/[0.1] p-6 text-center text-xs text-slate-500">
-                  No Nemotron 3.5 Decision 8B audits recorded yet. Audits run every minute or via Audit Now.
+                  No <span translate="no">Nemotron 3.5 Decision 8B</span> audits recorded
+                  yet. Audits run every minute or via Audit Now.
                 </p>
               ) : (
                 <div className="overflow-x-auto">
@@ -397,9 +411,14 @@ export function AgentInspector({
         </>
       ) : (
         <div className="flex flex-1 items-center justify-center p-8 text-center text-xs text-slate-500">
-          {loading
-            ? "Loading agent workspace…"
-            : "Select an agent card to inspect MEMORY.md, CHANGELOG.md, and LDM scores."}
+          {loading ? (
+            "Loading agent workspace…"
+          ) : (
+            <>
+              Select an agent card to inspect <span translate="no">MEMORY.md</span>,{" "}
+              <span translate="no">CHANGELOG.md</span>, and LDM scores.
+            </>
+          )}
         </div>
       )}
     </aside>

@@ -41,7 +41,7 @@ export default function RootLayout({
       <body className="min-h-full bg-[#06080c] text-slate-100 font-sans selection:bg-sky-400/30 selection:text-sky-100">
         <a
           href="#main-content"
-          className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-sky-400 focus:px-3.5 focus:py-2 focus:text-sm focus:font-semibold focus:text-slate-950 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-200 focus-visible:ring-offset-2 focus-visible:ring-offset-[#06080c]"
+          className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-sky-400 focus:px-3.5 focus:py-2 focus:text-sm focus:font-semibold focus:text-slate-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-200 focus-visible:ring-offset-2 focus-visible:ring-offset-[#06080c]"
         >
           Skip to main content
         </a>

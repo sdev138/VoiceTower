@@ -53,7 +53,7 @@ export function RedirectModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-md overscroll-contain"
+      className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/75 p-4 backdrop-blur-md overscroll-contain"
       role="dialog"
       aria-modal="true"
       aria-labelledby="redirect-modal-title"
@@ -62,7 +62,7 @@ export function RedirectModal({
         if (!saving && e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="vt-panel w-full max-w-lg rounded-2xl p-6">
+      <div className="vt-panel my-auto w-full max-w-lg rounded-2xl p-6">
         <div className="flex items-start justify-between gap-4">
           <div className="min-w-0">
             <h2
@@ -205,7 +205,7 @@ export function ConfirmDialog({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-md overscroll-contain"
+      className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/75 p-4 backdrop-blur-md overscroll-contain"
       role="alertdialog"
       aria-modal="true"
       aria-labelledby="confirm-dialog-title"
@@ -214,7 +214,7 @@ export function ConfirmDialog({
         if (e.target === e.currentTarget && !busy) onClose();
       }}
     >
-      <div className="vt-panel w-full max-w-md rounded-2xl p-6">
+      <div className="vt-panel my-auto w-full max-w-md rounded-2xl p-6">
         <div className="flex items-start gap-3">
           <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-rose-400/25 bg-rose-500/15 text-rose-300">
             <AlertTriangle className="h-4 w-4" aria-hidden="true" />

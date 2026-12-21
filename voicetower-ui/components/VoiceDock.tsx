@@ -282,7 +282,11 @@ function VoiceDockInner({
                     : "Listening live…"
                 : isConnecting
                   ? "Connecting…"
-                  : "ElevenLabs standby"}
+                  : (
+                      <>
+                        <span translate="no">ElevenLabs</span> standby
+                      </>
+                    )}
             </p>
           </div>
         </div>
@@ -403,7 +407,7 @@ function VoiceDockInner({
                     : "mr-6 border border-white/[0.08] bg-[#0b0f17] text-slate-200"
                 }`}
               >
-                <span className="mb-0.5 block font-mono text-[10px] uppercase text-slate-500">
+                <span className="mb-0.5 block font-mono text-[10px] uppercase text-slate-500 tabular-nums">
                   {item.role === "user" ? "You" : "Commander"} · {item.timestamp}
                 </span>
                 <span className="break-words">{item.text}</span>

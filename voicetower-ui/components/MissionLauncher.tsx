@@ -81,7 +81,11 @@ export function MissionLauncher({
     "mt-4 font-display text-balance text-2xl font-semibold tracking-[-0.025em] text-slate-50 sm:text-3xl";
 
   const formCard = (
-    <div className="vt-panel relative w-full max-w-2xl overflow-hidden rounded-2xl p-6 sm:p-7">
+    <div
+      className={`vt-panel relative w-full max-w-2xl overflow-hidden rounded-2xl p-6 sm:p-7 ${
+        isModal ? "my-auto" : ""
+      }`}
+    >
       <span
         aria-hidden="true"
         className="pointer-events-none absolute inset-x-8 top-0 h-px bg-gradient-to-r from-transparent via-sky-300/50 to-transparent"
@@ -229,6 +233,7 @@ export function MissionLauncher({
               name="agent_count"
               type="number"
               inputMode="numeric"
+              autoComplete="off"
               min={1}
               max={8}
               value={agentCount}
@@ -297,7 +302,7 @@ export function MissionLauncher({
   if (isModal) {
     return (
       <div
-        className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-md overscroll-contain"
+        className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/75 p-4 backdrop-blur-md overscroll-contain"
         role="dialog"
         aria-modal="true"
         aria-labelledby="launcher-heading"

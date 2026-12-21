@@ -154,7 +154,7 @@ export function PrioritiesPanel({
       aria-labelledby="priorities-heading"
       className={`vt-panel rounded-2xl p-4 transition-colors ${
         highlight
-          ? "border-sky-400/55! bg-sky-950/25! ring-1! ring-sky-400/20!"
+          ? "border-sky-400/55 bg-sky-950/25 ring-1 ring-sky-400/20"
           : ""
       }`}
     >
@@ -200,7 +200,8 @@ export function PrioritiesPanel({
 
       {priorities.length === 0 ? (
         <p className="mt-3 rounded-lg border border-dashed border-white/[0.1] px-3 py-4 text-center text-xs text-slate-500">
-          No priorities yet. Add one below or tell VoiceTower Commander.
+          No priorities yet. Add one below or tell <span translate="no">VoiceTower</span>{" "}
+          Commander.
         </p>
       ) : (
         <ol className="mt-3 space-y-2">

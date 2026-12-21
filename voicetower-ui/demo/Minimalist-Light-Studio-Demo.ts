@@ -511,7 +511,7 @@ function renderAgentCard(
                   <path d="M5.5 3.5v9M10.5 3.5v9" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
                 </svg>
               </button>
-              <button type="button" class="btn btn--ghost btn--sm" aria-pressed="false">Drift</button>
+              <button type="button" class="btn btn--ghost btn--sm" aria-pressed="${agent.drift_injected ? "true" : "false"}">Drift</button>
             </div>
           </footer>
         </article>`;
@@ -796,10 +796,6 @@ export function renderMinimalistLightStudioHtml(): string {
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
-    }
-
-    .min-w-0 {
-      min-width: 0;
     }
 
     .scroll-target {
@@ -2312,11 +2308,12 @@ export function renderMinimalistLightStudioHtml(): string {
       </section>
     </div>
 
-    <footer class="studio-footer">
-      <p>Direction 3 preview · Minimalist Light Studio · <span translate="no">VoiceTower</span> standalone showcase</p>
-      <p>Model stack: <span translate="no">DeepSeek</span> · <span translate="no">Nemotron</span> · <span translate="no">ElevenLabs</span></p>
-    </footer>
   </main>
+
+  <footer class="studio-footer">
+    <p>Direction 3 preview · Minimalist Light Studio · <span translate="no">VoiceTower</span> standalone showcase</p>
+    <p>Model stack: <span translate="no">DeepSeek</span> · <span translate="no">Nemotron</span> · <span translate="no">ElevenLabs</span></p>
+  </footer>
 </body>
 </html>`;
 }
