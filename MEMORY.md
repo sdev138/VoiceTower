@@ -1,5 +1,16 @@
 # VoiceTower Memory Log
 
+## 2026-12-20 — ElevenLabs Functional Test Suite Added & Verified Live (Merged to `build-voicetower-mvp-antigravity`)
+- Added `voicetower-backend/tests/test_elevenlabs_functional.py` with 5 tests covering both deterministic contract behavior and live ElevenLabs API verification:
+  - Missing `ELEVENLABS_AGENT_ID` → `/api/health` reports `elevenlabs_configured=False` and `/api/voice/signed-url` returns HTTP 503.
+  - HTTP API path (`GET https://api.elevenlabs.io/v1/convai/conversation/get-signed-url` with `xi-api-key` and stripped `agent_id`).
+  - CLI fallback path (`elevenlabs agents conversations get_signed_url`) on HTTP failure + combined diagnostic errors when both fail.
+  - **Live end-to-end test:** Unmocked FastAPI `GET /api/health` + `GET /api/voice/signed-url` minted a real `wss://api.elevenlabs.io/...` signed URL for `agent_6801mab3zthder2a4b7wt6g37dk6`, opened a live TLS WebSocket connection via `websockets`, sent `conversation_initiation_client_data`, received live `conversation_initiation_metadata` with a valid `conversation_id` and `agent_output_audio_format`, and closed cleanly.
+  - **Live tool contract test:** Verified all 7 `VoiceDock.tsx` client tools (`get_fleet_status`, `get_agent_detail`, `redirect_agent`, `control_agent`, `list_priorities`, `update_priorities`, `run_alignment_check`) are registered as `type: "client"` on live agent `VoiceTower Commander`.
+- Verified: `uv run pytest -v` in `voicetower-backend/` — 9/9 passed.
+
+---
+
 ## 2026-12-20 — Obsidian Precision Cockpit UI Overhaul & Direction 3 Demo (Merged to `build-voicetower-mvp-antigravity`)
 - Planned & orchestrated by **Gemini 4 Neon** (`google-ai-plan/gemini-4-neon`); implemented across 5 SDD tasks + review polish waves by **DeepSeek V4.1 Flash 1214** on Nexus Fireworks (`nexus-fireworks/accounts/fireworks/models/deepseek-v4p1-flash-1214`), with per-task and whole-branch Gemini 4 Neon reviews.
 - **Direction 1 Live UI (`voicetower-ui/`):**
