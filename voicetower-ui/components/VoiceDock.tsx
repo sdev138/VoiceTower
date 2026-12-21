@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ConversationProvider, useConversation } from "@elevenlabs/react";
 import {
+  Loader2,
   Mic,
   MicOff,
   PhoneOff,
@@ -27,6 +28,8 @@ interface VoiceDockProps {
   elevenlabsConfigured: boolean;
   onDataMutated: (kind?: "priorities" | "agents" | "audit") => void;
 }
+
+const WAVEFORM_BAR_HEIGHTS = ["h-2.5", "h-4", "h-5", "h-3.5", "h-2.5"];
 
 function nowTimeLabel(): string {
   try {
@@ -58,6 +61,9 @@ function VoiceDockInner({
   const [textInput, setTextInput] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [starting, setStarting] = useState(false);
+  const transcriptScrollRef = useRef<HTMLDivElement>(null);
+  const previousTranscriptLengthRef = useRef(0);
+  const previousTranscriptLastIdRef = useRef<string | null>(null);
 
   const pushEntry = useCallback(
     (role: TranscriptEntry["role"], text: string, toolName?: string) => {
@@ -188,6 +194,27 @@ function VoiceDockInner({
 
   const isConnected = conversation.status === "connected";
   const isConnecting = starting || conversation.status === "connecting";
+  const waveformActive =
+    isConnected && (conversation.isSpeaking || !conversation.isMuted);
+
+  const lastTranscriptId = transcript[transcript.length - 1]?.id ?? null;
+
+  useEffect(() => {
+    const grew = transcript.length > previousTranscriptLengthRef.current;
+    const hasNewLast = lastTranscriptId !== previousTranscriptLastIdRef.current;
+    previousTranscriptLengthRef.current = transcript.length;
+    previousTranscriptLastIdRef.current = lastTranscriptId;
+    if (!grew && !hasNewLast) return;
+    const container = transcriptScrollRef.current;
+    if (!container) return;
+    const prefersReducedMotion = window.matchMedia(
+      "(prefers-reduced-motion: reduce)"
+    ).matches;
+    container.scrollTo({
+      top: container.scrollHeight,
+      behavior: prefersReducedMotion ? "auto" : "smooth",
+    });
+  }, [lastTranscriptId, transcript.length]);
 
   const handleStart = async () => {
     setError(null);
@@ -218,15 +245,15 @@ function VoiceDockInner({
   return (
     <section
       aria-labelledby="voice-commander-heading"
-      className="flex flex-col rounded-2xl border border-zinc-800/90 bg-zinc-900/75 p-4"
+      className="vt-panel flex flex-col rounded-2xl p-4 backdrop-blur-xl"
     >
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-2.5">
           <div
-            className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border ${
+            className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] ${
               isConnected
-                ? "border-sky-500/50 bg-sky-500/20 text-sky-300"
-                : "border-zinc-700 bg-zinc-800/80 text-zinc-400"
+                ? "border-sky-400/35 bg-sky-500/15 text-sky-300"
+                : "border-white/[0.08] bg-[#121824] text-slate-400"
             }`}
           >
             {conversation.isSpeaking ? (
@@ -238,11 +265,15 @@ function VoiceDockInner({
           <div className="min-w-0">
             <h2
               id="voice-commander-heading"
-              className="truncate text-xs font-semibold uppercase tracking-wider text-zinc-100"
+              className="truncate font-display text-sm font-semibold tracking-[-0.02em] text-slate-50"
             >
               Voice Commander
             </h2>
-            <p className="text-[11px] text-zinc-400">
+            <p
+              className={`truncate text-[11px] ${
+                isConnected ? "text-sky-300" : "text-slate-400"
+              }`}
+            >
               {isConnected
                 ? conversation.isSpeaking
                   ? "Speaking briefing…"
@@ -251,21 +282,23 @@ function VoiceDockInner({
                     : "Listening live…"
                 : isConnecting
                   ? "Connecting…"
-                  : "ElevenLabs standby"}
+                  : (
+                      <>
+                        <span translate="no">ElevenLabs</span> standby
+                      </>
+                    )}
             </p>
           </div>
         </div>
 
-        <div className="flex items-center gap-1" aria-hidden="true">
-          {[0, 1, 2, 3].map((i) => (
+        <div className="flex h-5 shrink-0 items-center gap-[3px]" aria-hidden="true">
+          {[0, 1, 2, 3, 4].map((i) => (
             <span
               key={i}
-              className={`h-4 w-1 rounded-full ${
-                isConnected && (conversation.isSpeaking || !conversation.isMuted)
-                  ? "vt-eq-bar bg-sky-400"
-                  : "bg-zinc-700"
+              className={`w-[3px] rounded-full transition-colors ${WAVEFORM_BAR_HEIGHTS[i]} ${
+                waveformActive ? "vt-eq-bar bg-sky-400" : "bg-slate-700"
               }`}
-              style={{ animationDelay: `${i * 0.14}s` }}
+              style={{ animationDelay: `${i * 0.12}s` }}
             />
           ))}
         </div>
@@ -281,7 +314,7 @@ function VoiceDockInner({
               className={`inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${
                 conversation.isMuted
                   ? "border-amber-500/40 bg-amber-500/15 text-amber-200"
-                  : "border-zinc-700 bg-zinc-800 text-zinc-100 hover:bg-zinc-700"
+                  : "border-white/[0.1] bg-[#121824] text-slate-100 hover:bg-[#171f2f]"
               }`}
             >
               {conversation.isMuted ? (
@@ -299,7 +332,7 @@ function VoiceDockInner({
             <button
               type="button"
               onClick={() => conversation.endSession()}
-              className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-rose-500/35 bg-rose-500/15 px-3 py-2 text-xs font-semibold text-rose-200 transition-colors hover:bg-rose-500/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400"
+              className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-rose-400/25 bg-rose-500/10 px-3 py-2 text-xs font-semibold text-rose-300 transition-colors hover:border-rose-400/40 hover:bg-rose-500/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400"
             >
               <PhoneOff className="h-3.5 w-3.5" aria-hidden="true" />
               End Briefing
@@ -310,9 +343,16 @@ function VoiceDockInner({
             type="button"
             disabled={isConnecting || !elevenlabsConfigured}
             onClick={handleStart}
-            className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-sky-500 px-4 py-2.5 text-xs font-semibold text-zinc-950 transition-colors hover:bg-sky-400 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-300"
+            className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-sky-500 px-4 py-2.5 text-xs font-semibold text-slate-950 shadow-[0_0_24px_-6px_rgba(56,189,248,0.65)] transition-colors hover:bg-sky-400 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-300"
           >
-            <Mic className="h-3.5 w-3.5" aria-hidden="true" />
+            {isConnecting ? (
+              <Loader2
+                className="h-3.5 w-3.5 animate-spin motion-reduce:animate-none"
+                aria-hidden="true"
+              />
+            ) : (
+              <Mic className="h-3.5 w-3.5" aria-hidden="true" />
+            )}
             {isConnecting ? "Connecting…" : "Start Voice Briefing"}
           </button>
         )}
@@ -320,7 +360,8 @@ function VoiceDockInner({
 
       {!elevenlabsConfigured ? (
         <p className="mt-2.5 rounded-lg border border-amber-500/25 bg-amber-500/10 px-2.5 py-2 text-[11px] text-amber-200">
-          Set <code className="font-mono">ELEVENLABS_AGENT_ID</code> in backend <code className="font-mono">.env</code> to enable voice briefings.
+          Set <code translate="no" className="font-mono">ELEVENLABS_AGENT_ID</code> in backend{" "}
+          <code translate="no" className="font-mono">.env</code> to enable voice briefings.
         </p>
       ) : null}
 
@@ -331,11 +372,12 @@ function VoiceDockInner({
       ) : null}
 
       <div
+        ref={transcriptScrollRef}
         aria-live="polite"
-        className="mt-3 max-h-56 min-h-[112px] flex-1 space-y-2 overflow-y-auto rounded-xl border border-zinc-800/80 bg-zinc-950/75 p-2.5 vt-scroll"
+        className="mt-3 max-h-56 min-h-[112px] flex-1 space-y-2 overflow-y-auto rounded-xl border border-white/[0.07] bg-[#080B12]/80 p-2.5 vt-scroll"
       >
         {transcript.length === 0 ? (
-          <p className="px-1 py-4 text-center text-[11px] leading-relaxed text-zinc-500">
+          <p className="px-1 py-4 text-center text-[11px] leading-relaxed text-slate-500">
             Ask: “Give me a fleet status report”, “Redirect Agent 2 back to security”, or “Make monitoring priority #1”.
           </p>
         ) : (
@@ -343,11 +385,14 @@ function VoiceDockInner({
             item.role === "tool" ? (
               <div
                 key={item.id}
-                className="flex items-start gap-1.5 rounded-lg border border-sky-500/25 bg-sky-500/10 px-2.5 py-1.5 text-[11px] text-sky-200"
+                className="flex items-start gap-1.5 rounded-lg border border-sky-400/20 bg-sky-500/[0.08] px-2.5 py-1.5 text-[11px] text-sky-100"
               >
                 <Wrench className="mt-0.5 h-3 w-3 shrink-0 text-sky-400" aria-hidden="true" />
                 <div className="min-w-0">
-                  <span className="font-mono text-[10px] font-semibold text-sky-300">
+                  <span
+                    translate="no"
+                    className="font-mono text-[10px] font-semibold text-sky-300"
+                  >
                     {item.toolName}
                   </span>
                   <span className="ml-1.5 break-words text-sky-100/85">{item.text}</span>
@@ -358,11 +403,11 @@ function VoiceDockInner({
                 key={item.id}
                 className={`rounded-lg px-2.5 py-1.5 text-xs leading-relaxed ${
                   item.role === "user"
-                    ? "ml-6 bg-zinc-800 text-zinc-100"
-                    : "mr-6 border border-zinc-800/80 bg-zinc-900 text-zinc-200"
+                    ? "ml-6 bg-slate-800/90 text-slate-100"
+                    : "mr-6 border border-white/[0.08] bg-[#0b0f17] text-slate-200"
                 }`}
               >
-                <span className="mb-0.5 block font-mono text-[10px] uppercase text-zinc-500">
+                <span className="mb-0.5 block font-mono text-[10px] uppercase text-slate-500 tabular-nums">
                   {item.role === "user" ? "You" : "Commander"} · {item.timestamp}
                 </span>
                 <span className="break-words">{item.text}</span>
@@ -385,13 +430,13 @@ function VoiceDockInner({
           value={textInput}
           onChange={(e) => setTextInput(e.target.value)}
           placeholder={isConnected ? "Type a command to Commander…" : "Start briefing to type commands…"}
-          className="min-w-0 flex-1 rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-1.5 text-xs text-zinc-100 placeholder:text-zinc-500 disabled:opacity-50 focus-visible:border-sky-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500/35"
+          className="min-w-0 flex-1 rounded-lg border border-white/[0.08] bg-[#080B12] px-3 py-1.5 text-xs text-slate-100 placeholder:text-slate-500 disabled:opacity-50 focus-visible:border-sky-400/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400/35"
         />
         <button
           type="submit"
           disabled={!isConnected || !textInput.trim()}
           aria-label="Send text command"
-          className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-zinc-700 bg-zinc-800 text-zinc-200 transition-colors hover:bg-zinc-700 disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
+          className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-white/[0.1] bg-[#121824] text-slate-200 transition-colors hover:bg-[#171f2f] disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
         >
           <Send className="h-3.5 w-3.5" aria-hidden="true" />
         </button>

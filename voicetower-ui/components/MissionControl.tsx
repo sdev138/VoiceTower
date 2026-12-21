@@ -18,6 +18,12 @@ import {
   stopMission,
 } from "@/lib/api";
 import type { AgentDetail, AgentSummary, HealthStatus, Mission } from "@/lib/types";
+import {
+  formatCount,
+  formatEventTime,
+  formatModelLabel,
+  formatScore,
+} from "@/lib/format";
 import { AgentCard } from "./AgentCard";
 import { AgentInspector, type InspectorTab } from "./AgentInspector";
 import { MissionLauncher } from "./MissionLauncher";
@@ -26,15 +32,16 @@ import { PrioritiesPanel } from "./PrioritiesPanel";
 import { TelemetryHeader } from "./TelemetryHeader";
 import { VoiceDock } from "./VoiceDock";
 
-function formatEventTime(iso: string): string {
-  try {
-    return new Intl.DateTimeFormat(undefined, {
-      hour: "2-digit",
-      minute: "2-digit",
-      second: "2-digit",
-    }).format(new Date(iso));
-  } catch {
-    return "";
+function eventTypePillClasses(eventType: string): string {
+  switch (eventType) {
+    case "drift_alert":
+      return "border-rose-400/30 bg-rose-500/10 text-rose-300";
+    case "audit_completed":
+      return "border-emerald-400/25 bg-emerald-500/10 text-emerald-300";
+    case "directive_applied":
+      return "border-amber-400/25 bg-amber-500/10 text-amber-300";
+    default:
+      return "border-sky-400/25 bg-sky-500/10 text-sky-300";
   }
 }
 
@@ -335,9 +342,13 @@ export function MissionControl() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-zinc-950 vt-grid-bg flex items-center justify-center px-6">
-        <div className="rounded-xl border border-zinc-800 bg-zinc-900/80 px-5 py-3 text-sm text-zinc-300">
-          Connecting to VoiceTower backend…
+      <div className="vt-canvas flex min-h-screen items-center justify-center px-6">
+        <div
+          role="status"
+          aria-live="polite"
+          className="vt-panel rounded-xl px-5 py-3 text-sm text-slate-300"
+        >
+          Connecting to <span translate="no">VoiceTower</span> backend…
         </div>
       </div>
     );
@@ -352,7 +363,7 @@ export function MissionControl() {
   if (health && !health.openrouter_configured) missingKeys.push("OPENROUTER_API_KEY");
 
   return (
-    <div className="min-h-screen bg-zinc-950 vt-grid-bg">
+    <div className="vt-canvas min-h-screen">
       <TelemetryHeader
         mission={mission}
         secondsToAudit={secondsToAudit}
@@ -375,8 +386,16 @@ export function MissionControl() {
             <div className="flex items-start gap-2.5">
               <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" aria-hidden="true" />
               <p>
-                Add <code className="font-mono font-semibold">{missingKeys.join(", ")}</code> to{" "}
-                <code className="font-mono">voicetower-backend/.env</code> and restart FastAPI to enable live DeepSeek worker steps and Nemotron 3.5 Decision 8B scoring.
+                Add{" "}
+                <code translate="no" className="font-mono font-semibold">
+                  {missingKeys.join(", ")}
+                </code>{" "}
+                to{" "}
+                <code translate="no" className="font-mono">
+                  voicetower-backend/.env
+                </code>{" "}
+                and restart FastAPI to enable live <span translate="no">DeepSeek</span> worker
+                steps and <span translate="no">Nemotron 3.5 Decision 8B</span> scoring.
               </p>
             </div>
             <button
@@ -411,15 +430,17 @@ export function MissionControl() {
           {/* Left/Center: Agent Fleet Grid + Mission Feed */}
           <div className={`space-y-4 ${selectedAgentId ? "xl:col-span-5" : "xl:col-span-8"}`}>
             <section aria-labelledby="fleet-heading">
-              <div className="mb-3 flex items-center justify-between">
+              <div className="mb-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
                 <h2
                   id="fleet-heading"
-                  className="text-xs font-semibold uppercase tracking-wider text-zinc-300"
+                  className="vt-scroll-target font-display text-sm font-semibold tracking-[-0.02em] text-slate-100"
                 >
-                  Agent Fleet · {mission.agents.length}
+                  Agent Fleet ·{" "}
+                  <span className="tabular-nums">{formatCount(mission.agents.length)}</span>
                 </h2>
-                <span className="font-mono text-[11px] text-zinc-500">
-                  DeepSeek V4.1 1017 · Threshold {mission.drift_alert_threshold.toFixed(2)}
+                <span className="font-mono text-[11px] text-slate-500 tabular-nums">
+                  <span translate="no">{formatModelLabel(health?.fireworks_model)}</span> ·
+                  Threshold {formatScore(mission.drift_alert_threshold)}
                 </span>
               </div>
 
@@ -433,6 +454,7 @@ export function MissionControl() {
                     key={agent.id}
                     agent={agent}
                     selected={selectedAgentId === agent.id}
+                    driftThreshold={mission.drift_alert_threshold}
                     onInspect={() => setUrlSelection(agent.id, activeTab)}
                     onRedirect={() => setRedirectTarget(agent)}
                     onTogglePause={() => void handleTogglePause(agent)}
@@ -442,43 +464,40 @@ export function MissionControl() {
               </div>
             </section>
 
-            <section
-              aria-labelledby="events-heading"
-              className="rounded-2xl border border-zinc-800/90 bg-zinc-900/65 p-4"
-            >
+            <section aria-labelledby="events-heading" className="vt-panel rounded-2xl p-4">
               <h2
                 id="events-heading"
-                className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-zinc-300"
+                className="vt-scroll-target flex items-center gap-2 font-display text-sm font-semibold tracking-[-0.02em] text-slate-100"
               >
                 <Terminal className="h-3.5 w-3.5 text-sky-400" aria-hidden="true" />
                 Live Telemetry Log
               </h2>
               {mission.recent_events.length === 0 ? (
-                <p className="mt-3 text-xs text-zinc-500">Waiting for agent telemetry…</p>
+                <p className="mt-3 text-xs text-slate-500">Waiting for agent telemetry…</p>
               ) : (
-                <ul className="mt-3 max-h-56 space-y-1.5 overflow-y-auto vt-scroll">
+                <ul
+                  className="mt-3 max-h-56 space-y-1.5 overflow-y-auto vt-scroll"
+                  aria-live="polite"
+                >
                   {mission.recent_events.slice(0, 18).map((evt) => (
                     <li
                       key={evt.id}
-                      className="flex items-baseline gap-2.5 rounded-lg border border-zinc-800/60 bg-zinc-950/60 px-2.5 py-1.5 text-xs"
+                      className="flex items-baseline gap-2.5 rounded-lg border border-white/[0.05] bg-[#080B12]/70 px-2.5 py-1.5 text-xs transition-colors hover:border-white/[0.09]"
                     >
-                      <span className="shrink-0 font-mono text-[10px] text-zinc-500 tabular-nums">
+                      <span className="shrink-0 font-mono text-[10px] text-slate-500 tabular-nums">
                         {formatEventTime(evt.created_at)}
                       </span>
                       <span
-                        className={`shrink-0 font-mono text-[10px] uppercase ${
-                          evt.event_type === "drift_alert"
-                            ? "text-rose-400"
-                            : evt.event_type === "audit_completed"
-                              ? "text-emerald-400"
-                              : evt.event_type === "directive_applied"
-                                ? "text-amber-300"
-                                : "text-sky-400"
-                        }`}
+                        className={`shrink-0 rounded-md border px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-wide ${eventTypePillClasses(evt.event_type)}`}
                       >
                         {evt.event_type.replaceAll("_", " ")}
                       </span>
-                      <span className="min-w-0 truncate text-zinc-300">{evt.message}</span>
+                      <span
+                        className="min-w-0 truncate text-slate-300"
+                        title={evt.message}
+                      >
+                        {evt.message}
+                      </span>
                     </li>
                   ))}
                 </ul>
@@ -493,6 +512,7 @@ export function MissionControl() {
                 detail={visibleAgentDetail}
                 loading={detailLoading}
                 activeTab={activeTab}
+                disableEscape={showNewModal || Boolean(redirectTarget) || confirmStop}
                 onTabChange={(tab) => setUrlSelection(selectedAgentId, tab)}
                 onClose={() => setUrlSelection(null)}
                 onSendDirective={handleDirective}
@@ -535,7 +555,21 @@ export function MissionControl() {
       <ConfirmDialog
         open={confirmStop}
         title="Stop Active Agent Fleet?"
-        description="All autonomous DeepSeek worker loops and scheduled 60-second Nemotron LDM audits for this mission will stop. Workspaces, MEMORY.md, CHANGELOG.md, and audit history remain saved."
+        description={
+          <>
+            All autonomous <span translate="no">DeepSeek</span> worker loops and scheduled
+            60-second <span translate="no">Nemotron</span> LDM audits for this mission will stop.
+            Workspaces,{" "}
+            <span translate="no" className="font-mono">
+              MEMORY.md
+            </span>
+            ,{" "}
+            <span translate="no" className="font-mono">
+              CHANGELOG.md
+            </span>
+            , and audit history remain saved.
+          </>
+        }
         confirmLabel="Stop Fleet"
         onConfirm={handleStopMission}
         onClose={() => setConfirmStop(false)}
