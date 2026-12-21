@@ -118,7 +118,7 @@ export function TelemetryHeader({
           <div className="min-w-[126px] rounded-xl border border-zinc-800/90 bg-zinc-900/70 px-3 py-1.5">
             <div className="flex items-center justify-between gap-3">
               <span className="text-[10px] font-medium uppercase tracking-wider text-zinc-500">
-                Next LDM Check
+                Next Agent Inspection
               </span>
               <span className="font-mono text-xs font-semibold text-zinc-200 tabular-nums">
                 {formattedCountdown}
