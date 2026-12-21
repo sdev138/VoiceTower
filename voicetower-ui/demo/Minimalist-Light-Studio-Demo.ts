@@ -1983,13 +1983,20 @@ export function renderMinimalistLightStudioHtml(): string {
     }
 
     .studio-footer {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding-left: max(1.25rem, env(safe-area-inset-left));
+      padding-right: max(1.25rem, env(safe-area-inset-right));
+      padding-bottom: max(2.5rem, env(safe-area-inset-bottom));
+    }
+
+    .studio-footer-inner {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 0.5rem 1rem;
       flex-wrap: wrap;
       padding-top: 1rem;
-      margin-top: 0.25rem;
       border-top: 1px solid var(--border);
       color: var(--ink-muted);
       font-size: 0.72rem;
@@ -2311,8 +2318,10 @@ export function renderMinimalistLightStudioHtml(): string {
   </main>
 
   <footer class="studio-footer">
-    <p>Direction 3 preview · Minimalist Light Studio · <span translate="no">VoiceTower</span> standalone showcase</p>
-    <p>Model stack: <span translate="no">DeepSeek</span> · <span translate="no">Nemotron</span> · <span translate="no">ElevenLabs</span></p>
+    <div class="studio-footer-inner">
+      <p>Direction 3 preview · Minimalist Light Studio · <span translate="no">VoiceTower</span> standalone showcase</p>
+      <p>Model stack: <span translate="no">DeepSeek</span> · <span translate="no">Nemotron</span> · <span translate="no">ElevenLabs</span></p>
+    </div>
   </footer>
 </body>
 </html>`;
